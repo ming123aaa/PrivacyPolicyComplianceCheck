@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.hardware.SensorManager;
 import android.location.LocationManager;
 import android.net.wifi.WifiInfo;
+import android.os.Environment;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
 import android.util.Log;
@@ -30,12 +31,12 @@ public class MethodHook implements IXposedHookLoadPackage {
 
     private static String customTagPrefix = "hookLog ";
     private static String hookMethodTagPrefix = "hookMethod ";
-
+    public static final String TAG = "MethodHook";
 
     @Override
     public void handleLoadPackage(final XC_LoadPackage.LoadPackageParam lpparam) {
         final String packageName = lpparam.packageName;
-        LoggerUtil.init(null, customTagPrefix, true, false);
+        LoggerUtil.init(null, customTagPrefix, true, true,false);
         Log.d(customTagPrefix, "start handleLoadPackage: " + packageName);
 
         ////////////////////////////////////////////////ActivityManager
@@ -67,6 +68,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager getInstalledApplications :" + result);
+       trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledApplications :" + result);
             }
         });
 
@@ -75,6 +77,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager getInstalledPackages :" + result);
+        trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledPackages :" + result);
             }
         });
         XposedHelpers.findAndHookMethod("android.app.ApplicationPackageManager", lpparam.classLoader, "queryIntentActivities", Intent.class, int.class, new XC_MethodHook() {
@@ -82,6 +85,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager queryIntentActivities :" + result);
+                trowLog(hookMethodTagPrefix + "ApplicationPackageManager queryIntentActivities :" + result);
             }
         });
 
@@ -179,6 +183,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "getDeviceId :" + result);
+                trowLog(hookMethodTagPrefix + "getDeviceId :" + result);
             }
         });
 
@@ -188,6 +193,7 @@ public class MethodHook implements IXposedHookLoadPackage {
                     protected void beforeHookedMethod(MethodHookParam param) {
                         Object result = param.getResult();
                         LoggerUtil.d(hookMethodTagPrefix + "getDeviceId(int) :" + result);
+                        trowLog(hookMethodTagPrefix + "getDeviceId(int) :" + result);
                     }
                 }
         );
@@ -265,4 +271,24 @@ public class MethodHook implements IXposedHookLoadPackage {
                 }
         );
     }
+
+
+    public void trowLog(String msg){
+        log(msg);
+        Throwable ex = new Throwable();
+        StackTraceElement[] stackElements = ex.getStackTrace();
+        if (stackElements != null) {
+            for (int i = 0; i < stackElements.length; i++) {
+                String s="Dump Stack"+i+": "+ stackElements[i];
+                log(s);
+            }
+        }
+        log("----------------");
+
+    }
+
+    public static void log(String s) {
+        LogFile.addLog(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath() + "/XposedDemo" + "/" + TAG + ".log", s);
+    }
+
 }

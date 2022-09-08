@@ -1,6 +1,7 @@
 package com.orhanobut.logger;
 
 import android.content.Context;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.util.Log;
@@ -11,6 +12,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import static com.orhanobut.logger.CsvFormatStrategy.Builder.MAX_BYTES;
+
+import com.ywj.xposeddemo.FileLogAdapter;
 
 /**
  * @author: ywj
@@ -28,7 +31,7 @@ public class LoggerUtil {
      * @param isLoggable      是否开启log
      * @param isOpenDiskCache 是否开启缓存
      */
-    public static void init(Context context, String tag, final boolean isLoggable, boolean isOpenDiskCache) {
+    public static void init(Context context, String tag, final boolean isLoggable, boolean isOpenDiskCache,boolean isFileLog) {
         DEBUG = isLoggable;
 
         if (isInit) {
@@ -57,8 +60,8 @@ public class LoggerUtil {
         });
 
         if (isOpenDiskCache) {
-            String folder = context.getCacheDir().getAbsolutePath() + File.separatorChar + "logger";
-
+//            String folder = context.getCacheDir().getAbsolutePath() + File.separatorChar + "logger";
+            String folder = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath()  + "/XposedDemo/logger";
             HandlerThread ht = new HandlerThread("AndroidFileLogger." + folder);
             ht.start();
             Handler handler = new DiskLogStrategy.WriteHandler(ht.getLooper(), folder, MAX_BYTES);
@@ -74,6 +77,9 @@ public class LoggerUtil {
                     return isLoggable;
                 }
             });
+        }
+        if (isFileLog){
+            Logger.addLogAdapter(new FileLogAdapter());
         }
     }
 
