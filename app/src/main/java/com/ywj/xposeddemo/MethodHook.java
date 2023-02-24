@@ -12,10 +12,12 @@ import android.provider.Settings;
 import android.telephony.TelephonyManager;
 import android.util.Log;
 
+import com.ohunag.xposedutil.Hook;
 import com.orhanobut.logger.LoggerUtil;
 
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.util.Arrays;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
@@ -32,12 +34,17 @@ public class MethodHook implements IXposedHookLoadPackage {
     private static String customTagPrefix = "hookLog ";
     private static String hookMethodTagPrefix = "hookMethod ";
     public static final String TAG = "MethodHook";
+    public static boolean isInit = false;
 
     @Override
     public void handleLoadPackage(final XC_LoadPackage.LoadPackageParam lpparam) {
         final String packageName = lpparam.packageName;
-        LoggerUtil.init(null, customTagPrefix, true, true,false);
+        LoggerUtil.init(null, customTagPrefix, true, true, false);
         Log.d(customTagPrefix, "start handleLoadPackage: " + packageName);
+        if (isInit) {
+            return;
+        }
+        isInit = true;
 
         ////////////////////////////////////////////////ActivityManager
         XposedHelpers.findAndHookMethod(ActivityManager.class.getName(), lpparam.classLoader, "getRunningTasks", int.class, new XC_MethodHook() {
@@ -55,20 +62,20 @@ public class MethodHook implements IXposedHookLoadPackage {
             }
         });
 
-        XposedHelpers.findAndHookMethod(ActivityManager.class.getName(), lpparam.classLoader, "getRunningAppProcesses", new XC_MethodHook() {
-            @Override
-            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-                Object result = param.getResult();
-                LoggerUtil.d(hookMethodTagPrefix + "getRunningAppProcesses :" + result);
-            }
-        });
+//        XposedHelpers.findAndHookMethod(ActivityManager.class.getName(), lpparam.classLoader, "getRunningAppProcesses", new XC_MethodHook() {
+//            @Override
+//            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+//                Object result = param.getResult();
+//                LoggerUtil.d(hookMethodTagPrefix + "getRunningAppProcesses :" + result);
+//            }
+//        });
 
         XposedHelpers.findAndHookMethod("android.app.ApplicationPackageManager", lpparam.classLoader, "getInstalledApplications", int.class, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager getInstalledApplications :" + result);
-       trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledApplications :" + result);
+//       trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledApplications :" + result);
             }
         });
 
@@ -77,7 +84,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager getInstalledPackages :" + result);
-        trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledPackages :" + result);
+                //trowLog(hookMethodTagPrefix + "ApplicationPackageManager getInstalledPackages :" + result);
             }
         });
         XposedHelpers.findAndHookMethod("android.app.ApplicationPackageManager", lpparam.classLoader, "queryIntentActivities", Intent.class, int.class, new XC_MethodHook() {
@@ -85,7 +92,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "ApplicationPackageManager queryIntentActivities :" + result);
-                trowLog(hookMethodTagPrefix + "ApplicationPackageManager queryIntentActivities :" + result);
+                //trowLog(hookMethodTagPrefix + "ApplicationPackageManager queryIntentActivities :" + result);
             }
         });
 
@@ -183,7 +190,7 @@ public class MethodHook implements IXposedHookLoadPackage {
             protected void afterHookedMethod(MethodHookParam param) throws Throwable {
                 Object result = param.getResult();
                 LoggerUtil.d(hookMethodTagPrefix + "getDeviceId :" + result);
-                trowLog(hookMethodTagPrefix + "getDeviceId :" + result);
+                //trowLog(hookMethodTagPrefix + "getDeviceId :" + result);
             }
         });
 
@@ -193,7 +200,7 @@ public class MethodHook implements IXposedHookLoadPackage {
                     protected void beforeHookedMethod(MethodHookParam param) {
                         Object result = param.getResult();
                         LoggerUtil.d(hookMethodTagPrefix + "getDeviceId(int) :" + result);
-                        trowLog(hookMethodTagPrefix + "getDeviceId(int) :" + result);
+                        //trowLog(hookMethodTagPrefix + "getDeviceId(int) :" + result);
                     }
                 }
         );
@@ -270,16 +277,49 @@ public class MethodHook implements IXposedHookLoadPackage {
                     }
                 }
         );
+        ////// android.os.SystemProperties
+//        new Hook("android.os.SystemProperties", lpparam.classLoader) {
+//            @Override
+//            protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+//                super.beforeHookedMethod(param);
+//                Object result = param.getResult();
+//                LoggerUtil.d(hookMethodTagPrefix + "SystemProperties."+ param.method.getName()+""+ Arrays.toString(param.args) +":" + result);
+//            }
+//
+//            @Override
+//            public void hook() {
+//                 hookAllMethod("get");
+//                 hookAllMethod("getInt");
+//                 hookAllMethod("getLong");
+//                 hookAllMethod("getBoolean");
+//            }
+//        }.hookAllMethod();
+
+        ///////android.accounts.AccountManager
+        new Hook("android.accounts.AccountManager", lpparam.classLoader) {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+                super.beforeHookedMethod(param);
+                Object result = param.getResult();
+                LoggerUtil.d(hookMethodTagPrefix + "AccountManager."+ param.method.getName()+""+ Arrays.toString(param.args) +":" + result);
+            }
+
+            @Override
+            public void hook() {
+                hookAllMethod("getAccountsByTypeAsUser");
+            }
+        }.hook();
+
     }
 
 
-    public void trowLog(String msg){
+    public void trowLog(String msg) {
         log(msg);
         Throwable ex = new Throwable();
         StackTraceElement[] stackElements = ex.getStackTrace();
         if (stackElements != null) {
             for (int i = 0; i < stackElements.length; i++) {
-                String s="Dump Stack"+i+": "+ stackElements[i];
+                String s = "Dump Stack" + i + ": " + stackElements[i];
                 log(s);
             }
         }
