@@ -42,8 +42,13 @@ public class MethodHook implements IXposedHookLoadPackage {
         LoggerUtil.init(null, customTagPrefix, true, true, false);
         Log.d(customTagPrefix, "start handleLoadPackage: " + packageName);
         if (isInit) {
+
             return;
         }
+        //todo 包名
+//        if (!"com.smxx.talkiapp".equals(packageName)){
+//            return;
+//        }
         isInit = true;
 
         ////////////////////////////////////////////////ActivityManager
@@ -62,13 +67,13 @@ public class MethodHook implements IXposedHookLoadPackage {
             }
         });
 
-//        XposedHelpers.findAndHookMethod(ActivityManager.class.getName(), lpparam.classLoader, "getRunningAppProcesses", new XC_MethodHook() {
-//            @Override
-//            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-//                Object result = param.getResult();
-//                LoggerUtil.d(hookMethodTagPrefix + "getRunningAppProcesses :" + result);
-//            }
-//        });
+        XposedHelpers.findAndHookMethod(ActivityManager.class.getName(), lpparam.classLoader, "getRunningAppProcesses", new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) throws Throwable {
+                Object result = param.getResult();
+                LoggerUtil.d(hookMethodTagPrefix + "getRunningAppProcesses :" + result);
+            }
+        });
 
         XposedHelpers.findAndHookMethod("android.app.ApplicationPackageManager", lpparam.classLoader, "getInstalledApplications", int.class, new XC_MethodHook() {
             @Override
